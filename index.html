@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打工薪酸算明細｜大學生專屬全功能排班與合法勞權計算機</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* 更換為乾淨甜美的全域馬卡龍淺粉色背景 */
+        body {
+            background-color: #fff1f2; /* Tailwind bg-rose-50 (超好看的極淺粉) */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 魔法棒滑鼠游標特效相關樣式 */
+        .magic-particle {
+            position: fixed;
+            pointer-events: none;
+            opacity: 1;
+            z-index: 9999;
+            transition: transform 0.6s ease-out, opacity 0.6s ease-out;
+            font-size: 14px;
+        }
+
+        /* 圖片中的卡片微陰影效果與 Hover 浮起 */
+        .custom-card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .custom-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e11d48; /* 改為與主題搭配的深粉紅/玫瑰紅 */
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" class="min-h-screen pb-12">
+    
+    <div class="bg-rose-200 text-center py-6 shadow-sm border-b border-rose-300">
+        <h1 class="text-3xl font-black text-slate-800 tracking-wider flex items-center justify-center gap-2">
+            🕒 打工薪酸算明細
+        </h1>
+        <p class="text-sm text-rose-950 font-black mt-1.5 tracking-wide">大學生專屬｜全功能排班表與合法勞權計算機</p>
+        
+        <div class="flex justify-center gap-4 mt-5">
+            <button @click="currentTab = 'calc'" 
+                :class="currentTab === 'calc' ? 'bg-white text-rose-600 font-black shadow-md border-2 border-rose-400' : 'bg-transparent text-slate-800 hover:text-rose-700 font-extrabold'"
+                class="px-5 py-2.5 rounded-xl text-sm flex items-center gap-1.5 transition-all">
+                📅 排班薪資計算
+            </button>
+            <button @click="currentTab = 'quiz'" 
+                :class="currentTab === 'quiz' ? 'bg-white text-rose-600 font-black shadow-md border-2 border-rose-400' : 'bg-transparent text-slate-800 hover:text-rose-700 font-extrabold'"
+                class="px-5 py-2.5 rounded-xl text-sm flex items-center gap-1.5 transition-all">
+                ✍️ 隨堂隨堂測驗
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 mt-8">
+        
+        <div v-if="currentTab === 'calc'" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="custom-card p-6 border-2 border-rose-100">
+                    <h2 class="text-xl font-black text-slate-800 text-center flex items-center justify-center gap-2 mb-2">
+                        📅 互動體驗：建立你的整月打工班表
+                    </h2>
+                    <p class="text-xs text-slate-600 text-center mb-6 font-extrabold leading-relaxed tracking-wide">
+                        讀者小提示：在下方自由新增多個工作天，設定不同的工時與是否為假日，系統會自動幫你計算出整個月的合法薪資明細！
+                    </p>
+
+                    <div class="bg-rose-50 rounded-xl p-4 border-2 border-rose-200 flex items-center justify-between mb-6">
+                        <span class="text-sm font-black text-rose-900 flex items-center gap-1.5">
+                            💰 目前法定基本時薪：
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" v-model.number="basicRate" class="w-24 text-center font-black text-lg bg-white border-2 border-rose-300 rounded-lg py-1 px-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            <span class="text-sm font-black text-rose-900">元 / 小時</span>
+                        </div>
+                    </div>
+
+                    <div class="border-2 border-rose-100 rounded-xl p-5 bg-rose-50/30 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-black text-slate-700 mb-1">選擇日期</label>
+                                <input type="date" v-model="inputDate" class="w-full bg-white border-2 border-slate-200 font-bold rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none">
+                            </div>
+                            <div class="flex items-end pb-2">
+                                <label class="flex items-center gap-2 cursor-pointer text-sm font-black text-rose-900 bg-white border-2 border-rose-200 px-3 py-1.5 rounded-lg shadow-sm">
+                                    <input type="checkbox" v-model="inputIsHoliday" class="w-4 h-4 text-rose-600 rounded focus:ring-rose-400 cursor-pointer">
+                                    <span>🈲 國定假日</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-black text-slate-700 mb-1 flex justify-between">
+                                <span>工作時數 ({{ inputHours }} 小時)</span>
+                                <span class="text-rose-600 font-black text-lg">目前設定：{{ inputHours }} 小時</span>
+                            </label>
+                            <div class="flex items-center gap-4 pt-2">
+                                <input type="range" min="1" max="12" step="0.5" v-model.number="inputHours" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                            </div>
+                        </div>
+
+                        <button @click="addShift" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-black text-base py-2.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors tracking-wider">
+                            <i class="fa-solid fa-plus"></i> ➕ 新增這天排班
+                        </button>
+                    </div>
+                </div>
+
+                <div class="custom-card p-6 border-2 border-rose-100">
+                    <h3 class="text-base font-black text-slate-800 mb-4 flex items-center gap-1.5 justify-center sm:justify-start">
+                        📋 已登錄班表明細 (共 {{ shiftList.length }} 天)
+                    </h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center text-sm font-bold">
+                            <thead>
+                                <tr class="bg-rose-100 text-slate-800 font-black border-b-2 border-rose-200">
+                                    <th class="py-2.5 px-3 rounded-l-lg text-sm">日期</th>
+                                    <th class="py-2.5 px-3 text-sm">當日總時數</th>
+                                    <th class="py-2.5 px-3 text-sm">類型</th>
+                                    <th class="py-2.5 px-3 text-sm">當日應得薪資</th>
+                                    <th class="py-2.5 px-3 rounded-r-lg text-sm">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 font-bold">
+                                <tr v-for="(shift, index) in shiftList" :key="index" class="hover:bg-rose-50/50 transition-colors">
+                                    <td class="py-3 px-3 font-black text-slate-700">{{ shift.date }}</td>
+                                    <td class="py-3 px-3 text-slate-800 font-black">{{ shift.hours }} 小時</td>
+                                    <td class="py-3 px-3">
+                                        <span :class="shift.isHoliday ? 'bg-rose-200 text-rose-800 border-rose-300' : 'bg-slate-200 text-slate-700 border-slate-300'" class="text-xs px-2.5 py-1 rounded-full border-2 font-black">
+                                            {{ shift.isHoliday ? '國定假日' : '一般排班' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 text-rose-600 font-black text-base">NT$ {{ shift.earned }}</td>
+                                    <td class="py-3 px-3">
+                                        <button @click="deleteShift(index)" class="text-xs text-red-600 hover:text-red-800 font-black underline underline-offset-2">
+                                            刪除
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr v-if="shiftList.length === 0">
+                                    <td colspan="5" class="py-8 text-slate-500 font-black text-xs tracking-wider">目前暫無排班紀錄，請在上方點擊按鈕新增！</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="custom-card p-6 border-2 border-rose-100">
+                    <h3 class="text-base font-black text-slate-800 mb-4 text-center flex items-center justify-center gap-1.5">
+                        📊 本月合法薪資總計報表
+                    </h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center font-black">
+                        <div class="p-3 bg-slate-50 border-2 border-slate-100 rounded-xl">
+                            <span class="text-xs text-slate-500 block mb-1">⏱️ 總工作時數</span>
+                            <strong class="text-lg text-slate-800 font-black">{{ monthlyTotal.hours }} 小時</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 border-2 border-slate-100 rounded-xl">
+                            <span class="text-xs text-slate-500 block mb-1">💵 基礎基本薪資</span>
+                            <strong class="text-lg text-slate-800 font-black">NT$ {{ monthlyTotal.base }}</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 border-2 border-slate-100 rounded-xl">
+                            <span class="text-xs text-amber-700 block mb-1">🔥 總應得加班費</span>
+                            <strong class="text-lg text-amber-600 font-black">+ ${{ monthlyTotal.overtime }}</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 border-2 border-slate-100 rounded-xl">
+                            <span class="text-xs text-rose-700 block mb-1">🎁 假日加倍津貼</span>
+                            <strong class="text-lg text-rose-600 font-black">+ ${{ monthlyTotal.holidayBonus }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 bg-slate-800 rounded-xl p-4.5 flex justify-between items-center text-white shadow-inner">
+                        <span class="text-sm font-black flex items-center gap-1.5 text-rose-200 tracking-wide">
+                            💰 整月應領薪資總計 (合法最低標準)
+                        </span>
+                        <span class="text-2xl font-black text-yellow-400 font-mono tracking-wider">
+                            ${{ monthlyTotal.grandTotal }} 元
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="custom-card p-5 border-2 border-rose-100">
+                    <h3 class="text-base font-black text-rose-700 mb-4 flex items-center gap-1.5">
+                        🚨 大學生打工三大常見騙局
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4 font-bold">點擊卡片解鎖老闆不說的秘密：</p>
+                    
+                    <div class="space-y-3 font-bold">
+                        <div class="p-3.5 border-2 border-red-200 rounded-xl bg-red-50/50 hover:bg-red-50 transition-colors shadow-sm">
+                            <h4 class="text-sm font-black text-red-700 mb-1">❌ 騙局一：試用期薪水可以打折？</h4>
+                            <p class="text-xs text-slate-700 font-extrabold leading-relaxed">老闆說：「前兩週是試用期，時薪算150元過後再調...」</p>
+                        </div>
+                        <div class="p-3.5 border-2 border-red-200 rounded-xl bg-red-50/50 hover:bg-red-50 transition-colors shadow-sm">
+                            <h4 class="text-sm font-black text-red-700 mb-1">❌ 騙局二：計時人員不用保勞保？</h4>
+                            <p class="text-xs text-slate-700 font-extrabold leading-relaxed">老闆說：「你一週才來幾天，不用扣勞保契領啦...」</p>
+                        </div>
+                        <div class="p-3.5 border-2 border-red-200 rounded-xl bg-red-50/50 hover:bg-red-50 transition-colors shadow-sm">
+                            <h4 class="text-sm font-black text-red-700 mb-1">❌ 騙局三：國定假日上班沒雙倍？</h4>
+                            <p class="text-xs text-slate-700 font-extrabold leading-relaxed">老闆說：「我們是排班制，所以遇到跨年或端午沒有雙倍薪...」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 rounded-2xl p-5 border-2 border-amber-200 shadow-sm font-bold">
+                    <h3 class="text-base font-black text-amber-800 mb-3 flex items-center gap-1.5">
+                        💡 勞基法小老師叮嚀
+                    </h3>
+                    <ul class="text-xs text-slate-800 space-y-3 list-disc pl-4 leading-relaxed font-extrabold">
+                        <li><strong>每日工時上限：</strong>正常工時 8 小時，加上加班絕對不能超過 12 小時。</li>
+                        <li><strong>加班費率級距：</strong>超過第 9-10 小時薪資要 <strong class="text-rose-600 font-black">× 1.34</strong>；第 11-12 小時要 <strong class="text-rose-600 font-black">× 1.67</strong>。</li>
+                        <li><strong>國定假日：</strong>只要出勤，依法就是額外多給 8 小時的薪水作為加倍報酬。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'quiz'" class="max-w-3xl mx-auto space-y-6">
+            <div class="custom-card p-6 border-2 border-rose-100">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-black text-slate-800">✍️ 勞權知識隨堂盲選測驗</h2>
+                    <p class="text-xs text-slate-600 mt-1.5 font-bold tracking-wide">精選 6 題大專院校工讀最常踩空坑洞，來測測你的防雷指數！</p>
+                </div>
+
+                <div class="space-y-6">
+                    <div v-for="(q, qIdx) in quizQuestions" :key="q.id" class="p-4 rounded-xl border-2 border-slate-100 bg-slate-50/60 font-bold">
+                        <span class="inline-block bg-pink-200 text-pink-900 font-black text-xs px-2.5 py-1 rounded-md mb-2">
+                            問題 {{ qIdx + 1 }}
+                        </span>
+                        <h4 class="text-base font-black text-slate-800 mb-3 leading-relaxed">{{ q.question }}</h4>
+                        
+                        <div class="grid grid-cols-1 gap-2">
+                            <button v-for="(option, oIdx) in q.options" :key="oIdx"
+                                @click="selectAnswer(qIdx, oIdx)"
+                                :disabled="quizSubmitted"
+                                :class="getOptionClass(qIdx, oIdx)"
+                                class="w-full text-left text-xs p-3.5 rounded-lg border-2 transition-all font-black tracking-wide">
+                                {{ option }}
+                            </button>
+                        </div>
+
+                        <div v-if="quizSubmitted" class="mt-3 p-4 bg-white rounded-lg border-2 text-xs leading-relaxed font-bold"
+                            :class="q.userSelect === q.answer ? 'border-emerald-300 text-emerald-900 bg-emerald-50' : 'border-rose-300 text-rose-900 bg-rose-50'">
+                            <strong class="text-sm font-black">{{ q.userSelect === q.answer ? '✅ 回答正確' : '❌ 回答錯誤' }}</strong> 
+                            <p class="mt-1.5 text-slate-700 font-extrabold leading-relaxed">{{ q.explanation }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 border-t-2 border-slate-200 pt-6 text-center">
+                    <button v-if="!quizSubmitted" @click="submitQuiz" class="bg-rose-500 hover:bg-rose-600 text-white font-black text-base py-3 px-10 rounded-xl shadow-md transition-colors tracking-wide">
+                        填完送出看分數 🎯
+                    </button>
+                    <div v-else class="space-y-4">
+                        <div class="text-xl font-black text-slate-800">
+                            你的得分：<span class="text-4xl text-rose-600 font-black font-mono">{{ quizScore }}</span> / 100 分
+                        </div>
+                        <p class="text-sm text-slate-700 font-black tracking-wide">{{ scoreFeedback }}</p>
+                        <button @click="resetQuiz" class="inline-block text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-black py-2 px-5 rounded-lg transition-colors">
+                            重新挑戰 🔄
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            const currentTab = ref('calc'); 
+            
+            // --- 薪資計算相關響應式資料 ---
+            const basicRate = ref(190);
+            const inputDate = ref(new Date().toISOString().split('T')[0]);
+            const inputIsHoliday = ref(false);
+            const inputHours = ref(8);
+            const shiftList = ref([
+                { date: '2026-06-03', hours: 6, isHoliday: true, earned: 2280 }, 
+                { date: '2026-06-08', hours: 2.5, isHoliday: false, earned: 475 }
+            ]);
+
+            const calculateSingleShift = (hours, rate, isHoliday) => {
+                let regH = 0, ot1H = 0, ot2H = 0;
+                if (hours <= 8) {
+                    regH = hours;
+                } else if (hours <= 10) {
+                    regH = 8;
+                    ot1H = hours - 8;
+                } else {
+                    regH = 8;
+                    ot1H = 2;
+                    ot2H = hours - 10;
+                }
+
+                const holidayMult = isHoliday ? 2 : 1;
+                const baseComponent = Math.round(regH * rate * holidayMult);
+                const ot1Component = Math.round(ot1H * rate * 1.34);
+                const ot2Component = Math.round(ot2H * rate * 1.67);
+
+                return {
+                    total: baseComponent + ot1Component + ot2Component,
+                    base: Math.round(regH * rate),
+                    overtime: ot1Component + ot2Component,
+                    holidayBonus: isHoliday ? Math.round(regH * rate) : 0,
+                    hours: hours
+                };
+            };
+
+            const addShift = () => {
+                const result = calculateSingleShift(inputHours.value, basicRate.value, inputIsHoliday.value);
+                shiftList.value.push({
+                    date: inputDate.value,
+                    hours: inputHours.value,
+                    isHoliday: inputIsHoliday.value,
+                    earned: result.total
+                });
+                inputHours.value = 8;
+                inputIsHoliday.value = false;
+            };
+
+            const deleteShift = (index) => {
+                shiftList.value.splice(index, 1);
+            };
+
+            const monthlyTotal = computed(() => {
+                let hours = 0, base = 0, overtime = 0, holidayBonus = 0, grandTotal = 0;
+                shiftList.value.forEach(s => {
+                    const res = calculateSingleShift(s.hours, basicRate.value, s.isHoliday);
+                    hours += res.hours;
+                    base += res.base;
+                    overtime += res.overtime;
+                    holidayBonus += res.holidayBonus;
+                    grandTotal += res.total;
+                });
+                return { hours, base, overtime, holidayBonus, grandTotal };
+            });
+
+            // --- 第二頁：隨堂測驗資料與邏輯 ---
+            const quizSubmitted = ref(false);
+            const quizQuestions = ref([
+                {
+                    id: 1,
+                    question: "飲料店老闆說：『工讀生因為流動率高，所以進來前三天是適應期不計薪。』這樣合法嗎？",
+                    options: ["不合法，只要有勞務付出，上班第一分鐘起就必須給薪。", "合法，這是餐飲業店家常見的默契規矩。", "只要雙方簽訂切結書同意就可以。"],
+                    answer: 0,
+                    userSelect: null,
+                    explanation: "不合法！依勞基法規定，雇主只要招募勞工並使其提供勞務，就必須給付不低於法定基本工資的薪水，沒有什麼前幾天試用不給薪的模糊空間。"
+                },
+                {
+                    id: 2,
+                    question: "如果今天排班剛好遇到『中秋節』國定假日出勤工作 5 小時，薪水應該怎麼發？",
+                    options: ["正常發給 5 小時時薪即可。", "5 小時的工時全部都要乘以 1.34 倍計算。", "前 8 小時內的這 5 小時，每小時薪資都要直接加倍發給（時薪×2）。"],
+                    answer: 2,
+                    userSelect: null,
+                    explanation: "對的！勞基法第 39 條規定，國定假日出勤，在正常工作時間 8 小時以內，工資應加倍發給。"
+                },
+                {
+                    id: 3,
+                    question: "某天因為店裡大爆滿，老闆求你支援，一整天總共爆肝工作了 11.5 個小時，這符合勞基法嗎？",
+                    options: ["不符合，打工族不能加班。", "符合，只要包含加班在內的『單日總工時』沒有超過 12 小時即合法，但超出 8 小時的部分要給延長工時加班費。", "只要老闆隔天有讓我睡飽就合法。"],
+                    answer: 1,
+                    userSelect: null,
+                    explanation: "符合。勞基法規定正常工時加上延長工時，一日之內不得超過 12 小時。因此工作 11.5 小時並未超標，但超過 8 小時的部分店家必須給付 1.34/1.67 倍的加班費！"
+                },
+                {
+                    id: 4,
+                    question: "老闆說店裡員工加總只有 3 個人，屬於微型商號，所以不用幫計時員工保勞保，這說法對嗎？",
+                    options: ["對，5 人以下公司不具備勞保強制投保資格，老闆不保不違法（但仍須提繳勞退與就保）。", "不對，只要有請人，無論幾個人都要強制投保勞保。", "看工讀生自己想不想保決定。"],
+                    answer: 0,
+                    userSelect: null,
+                    explanation: "這題是常錯盲點！在台灣，僱用員工未滿 5 人的公司確實非勞保強制投保單位（老闆不辦不違法）。但是！雇主仍然必須強制幫你投保『就業保險』、『職業災害保險』並提繳 『6% 勞退金』！"
+                },
+                {
+                    id: 5,
+                    question: "每天去超商打工都提早 15 分鐘到店裡進行『交接班盤點』，這段時間算不算工時？",
+                    options: ["算工時，這屬於雇主指揮監督下的預備工作時間，應該計薪。", "不算工時，這屬於個人的自主學習與習慣。", "算不算看店長今天心情決定。"],
+                    answer: 0,
+                    userSelect: null,
+                    explanation: "算工時！只要是雇主要求、或與工作有直接關聯的交接班、提早開會盤點，都屬於勞基法上的工作時間，雇主應當納入時數計算薪水。"
+                },
+                {
+                    id: 6,
+                    question: "下班後老闆一直傳 LINE 交辦工作、要求回覆盤點庫存，這行為在法律上的認定是？",
+                    options: ["不算加班，只是回訊息而已。", "屬於交友關心，不牽涉勞基法。", "算延長工作時間，工讀生可記錄對話時間差，向雇主申請加班費。"],
+                    answer: 2,
+                    userSelect: null,
+                    explanation: "沒有錯！下班後雇主以通訊軟體交辦工作，且勞工實際提供勞務（如回覆公事、整理資料），其工作時間應依通知及交付成果之時間差，認列為加班時間並核實計薪。"
+                }
+            ]);
+
+            const selectAnswer = (qIdx, oIdx) => {
+                quizQuestions.value[qIdx].userSelect = oIdx;
+            };
+
+            const getOptionClass = (qIdx, oIdx) => {
+                const q = quizQuestions.value[qIdx];
+                if (!quizSubmitted.value) {
+                    return q.userSelect === oIdx 
+                        ? 'bg-rose-500 text-white border-rose-600 font-black ring-4 ring-rose-200' 
+                        : 'bg-white text-slate-800 border-slate-200 hover:bg-rose-50/50 font-black';
+                } else {
+                    if (oIdx === q.answer) return 'bg-emerald-500 text-white border-emerald-600 font-black';
+                    if (q.userSelect === oIdx && q.userSelect !== q.answer) return 'bg-rose-500 text-white border-rose-600 font-black';
+                    return 'bg-white text-slate-400 border-slate-100 opacity-50 font-bold';
+                }
+            };
+
+            const quizScore = computed(() => {
+                let correctCount = 0;
+                quizQuestions.value.forEach(q => {
+                    if (q.userSelect === q.answer) correctCount++;
+                });
+                return Math.round((correctCount / quizQuestions.value.length) * 100);
+            });
+
+            const scoreFeedback = computed(() => {
+                const score = quizScore.value;
+                if (score === 100) return "👑 太厲害了！你是不折不扣的勞權大師，老闆完全騙不到你！";
+                if (score >= 60) return "👍 觀念挺不錯的，已經具備基本防禦力，小心店家灰色地帶即可！";
+                return "⚠️ 防禦力有點危險！趕快多用排班計算機，或仔細閱讀解析避免默默吃虧喔！";
+            });
+
+            const submitQuiz = () => {
+                const anyUnanswered = quizQuestions.value.some(q => q.userSelect === null);
+                if (anyUnanswered) {
+                    alert("請先把 6 題全部選完再送出喔！");
+                    return;
+                }
+                quizSubmitted.value = true;
+            };
+
+            const resetQuiz = () => {
+                quizQuestions.value.forEach(q => q.userSelect = null);
+                quizSubmitted.value = false;
+            };
+
+            return {
+                currentTab,
+                basicRate,
+                inputDate,
+                inputIsHoliday,
+                inputHours,
+                shiftList,
+                addShift,
+                deleteShift,
+                monthlyTotal,
+                quizQuestions,
+                quizSubmitted,
+                selectAnswer,
+                getOptionClass,
+                quizScore,
+                scoreFeedback,
+                submitQuiz,
+                resetQuiz
+            };
+        }
+    }).mount('#app');
+
+
+    /* ==========================================
+       ✨ 魔法棒滑鼠游標亮亮粒子特效常駐實作 ✨
+       ========================================== */
+    const colors = ["#f43f5e", "#ec4899", "#f59e0b", "#10b981", "#3b82f6"];
+    const icons = ["★", "⚡", "✧", "♥", "✦"];
+
+    window.addEventListener('mousemove', function(e) {
+        if (Math.random() > 0.15) return; 
+
+        const particle = document.createElement('span');
+        particle.className = 'magic-particle';
+        particle.textContent = icons[Math.floor(Math.random() * icons.length)];
+        particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+        
+        particle.style.left = e.clientX + 'px';
+        particle.style.top = e.clientY + 'px';
+        
+        document.body.appendChild(particle);
+
+        const velocityX = (Math.random() - 0.5) * 60;
+        const velocityY = (Math.random() - 0.5) * 60 - 20;
+
+        setTimeout(() => {
+            particle.style.transform = `translate(${velocityX}px, ${velocityY}px) scale(0.3) rotate(${Math.random() * 360}deg)`;
+            particle.style.opacity = '0';
+        }, 10);
+
+        setTimeout(() => { particle.remove(); }, 600);
+    });
+</script>
+
+</body>
+</html>
+
+```
